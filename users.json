@@ -1,0 +1,20 @@
+[
+  {
+    "login": "Ino",
+    "email": "inodog.w00f@gmail.com",
+    "password": "20080904sg",
+    "created_at": "08.12.2026 21:31"
+  },
+  {
+    "login": "zopa",
+    "email": "zopa@gmail.com",
+    "password": "12345",
+    "created_at": "08.12.2026 21:44"
+  },
+  {
+    "login": "admin",
+    "email": "adm@paw-link.ru",
+    "password": "pefa6983",
+    "created_at": "08.12.2026 21:44"
+  }
+]

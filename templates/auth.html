@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Вход / Регистрация — PAW-Link{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card">
+            <!-- Переключатель вкладок -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login" onclick="switchTab('login')">Вход</button>
+                <button class="auth-tab" data-tab="register" onclick="switchTab('register')">Регистрация</button>
+            </div>
+
+            <!-- Форма входа -->
+            <form id="login-form" class="auth-form active" action="{{ url_for('login') }}" method="POST">
+                <h2 class="auth-title">Вход в аккаунт</h2>
+                <div class="form-group">
+                    <label for="login-login">Логин</label>
+                    <input type="text" id="login-login" name="login" placeholder="Ваш логин" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Пароль</label>
+                    <input type="password" id="login-password" name="password" placeholder="Ваш пароль" required>
+                </div>
+                <button type="submit" class="btn btn-full btn-primary">Войти</button>
+            </form>
+
+            <!-- Форма регистрации -->
+            <form id="register-form" class="auth-form" action="{{ url_for('register') }}" method="POST">
+                <h2 class="auth-title">Регистрация</h2>
+                <div class="form-group">
+                    <label for="reg-login">Логин</label>
+                    <input type="text" id="reg-login" name="login" placeholder="Придумайте логин" required minlength="3">
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Email</label>
+                    <input type="email" id="reg-email" name="email" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Пароль</label>
+                    <input type="password" id="reg-password" name="password" placeholder="Минимум 6 символов" required minlength="4">
+                </div>
+                <button type="submit" class="btn btn-full btn-primary">Зарегистрироваться</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+function switchTab(tab) {
+    // Переключаем вкладки
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+
+    // Переключаем формы
+    document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+    document.getElementById(`${tab}-form`).classList.add('active');
+}
+</script>
+{% endblock %}

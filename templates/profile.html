@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет — PAW-Link{% endblock %}
+
+{% block content %}
+<section class="profile-section">
+    <div class="container">
+        <div class="profile-card">
+            <!-- Приветствие -->
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <span>👤</span>
+                </div>
+                <div class="profile-info">
+                    <h2 class="profile-name">Добро пожаловать, {{ login }}!</h2>
+                    <p class="profile-email">{{ email }}</p>
+                </div>
+            </div>
+
+            <!-- Информация о питомцах -->
+            <div class="profile-content">
+                <h3>Мои питомцы</h3>
+                <p class="profile-hint">Здесь будет отображаться информация о ваших питомцах.</p>
+
+                <div class="pets-empty">
+                    <div class="pets-empty-icon">🐕</div>
+                    <p>У вас пока нет зарегистрированных питомцев</p>
+                    <a href="#" class="btn btn-primary btn-add-pet">
+                        🐾 Добавить питомца
+                    </a>
+                </div>
+            </div>
+
+            <!-- Кнопка выхода -->
+            <div class="profile-footer">
+                <a href="{{ url_for('logout') }}" class="btn btn-outline btn-logout">
+                    Выйти из аккаунта
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

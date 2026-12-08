@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PAW-Link{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="main-wrapper">
+        <header class="header">
+            <div class="container header-inner">
+                <a href="{{ url_for('index') }}" class="logo">
+                    <span class="logo-icon">🐾</span>
+                    <span class="logo-text">PAW-Link</span>
+                </a>
+                <nav class="header-nav" aria-label="Основная навигация">
+                    {% if session.get('user') %}
+                        <a href="{{ url_for('profile') }}" class="btn btn-outline">Кабинет</a>
+                        <a href="{{ url_for('logout') }}" class="btn btn-primary">Выйти</a>
+                    {% else %}
+                        <a href="{{ url_for('auth') }}" class="btn btn-outline">Войти</a>
+                        <a href="{{ url_for('auth') }}" class="btn btn-primary">Регистрация</a>
+                    {% endif %}
+                </nav>
+                <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </header>
+
+        <main class="main">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="container">
+                        <div class="flash-messages">
+                            {% for category, message in messages %}
+                                <div class="flash flash-{{ category }}">
+                                    <span>{{ message }}</span>
+                                    <button class="flash-close" type="button" aria-label="Закрыть уведомление" onclick="this.parentElement.remove()">&times;</button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="footer">
+            <div class="container footer-inner">
+                <div class="footer-brand">
+                    <span class="logo-icon">🐾</span>
+                    <span>PAW-Link</span>
+                </div>
+                <p class="footer-copy">© 2026 PAW-Link.</p>
+                <div class="footer-socials">
+                    <a href="#" class="social-link" aria-label="Telegram">✈️</a>
+                    <a href="#" class="social-link" aria-label="VK">🔵</a>
+                    <a href="#" class="social-link" aria-label="YouTube">▶️</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.querySelector('.burger')?.addEventListener('click', function() {
+            const isOpen = document.querySelector('.header-nav').classList.toggle('open');
+            this.classList.toggle('active');
+            this.setAttribute('aria-expanded', String(isOpen));
+        });
+    </script>
+</body>
+</html>
