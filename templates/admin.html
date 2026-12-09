@@ -26,16 +26,16 @@
                 <tbody>
                     {% for user in users %}
                     <tr>
-                        <td data-label="Логин">{{ user.get('login', '—') }}</td>
-                        <td data-label="Email">{{ user.get('email', '—') }}</td>
-                        <td data-label="Дата регистрации">{{ user.get('created_at', '—') }}</td>
+                        <td data-label="Логин">{{ user.login }}</td>
+                        <td data-label="Email">{{ user.email }}</td>
+                        <td data-label="Дата регистрации">{{ user.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
                         <td data-label="Действие">
-                            {% if user.get('login') == 'admin' %}
+                            {% if user.login == 'admin' %}
                             <button class="btn btn-danger btn-small" type="button" disabled title="Нельзя удалить текущую учетную запись администратора">Удалить</button>
                             {% else %}
                             <form class="delete-form" action="{{ url_for('delete_user') }}" method="POST" onsubmit="return confirm('Удалить этого пользователя?');">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <input type="hidden" name="login" value="{{ user.get('login', '') }}">
+                                <input type="hidden" name="login" value="{{ user.login }}">
                                 <button class="btn btn-danger btn-small" type="submit">Удалить</button>
                             </form>
                             {% endif %}

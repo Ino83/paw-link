@@ -12,52 +12,43 @@ PAW-Link — Flask сервер
    http://127.0.0.1:5000
 """
 
-import json
 import os
 import secrets
 from datetime import datetime
 from flask import Flask, abort, render_template, redirect, url_for, flash, session, request
+from flask_sqlalchemy import SQLAlchemy
+from dotenv import load_dotenv
+from werkzeug.security import check_password_hash, generate_password_hash
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(APP_DIR, '.env'))
+load_dotenv(os.path.join(APP_DIR, '.env.local'))
 
 app = Flask(__name__)
 app.secret_key = 'pawlink-secret-key-change-in-production'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
+if not app.config['SQLALCHEMY_DATABASE_URI']:
+    raise RuntimeError('DATABASE_URL is not set in the environment or .env file.')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Путь к файлу пользователей
-USERS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'users.json')
-
-
-def load_users():
-    """Загружает список пользователей из JSON-файла."""
-    if not os.path.exists(USERS_FILE):
-        return []
-    with open(USERS_FILE, 'r', encoding='utf-8') as f:
-        content = f.read().strip()
-        if not content:
-            return []
-        try:
-            return json.loads(content)
-        except json.JSONDecodeError:
-            return []
+db = SQLAlchemy(app)
 
 
-def save_users(users):
-    """Сохраняет список пользователей в JSON-файл."""
-    with open(USERS_FILE, 'w', encoding='utf-8') as f:
-        json.dump(users, f, ensure_ascii=False, indent=2)
+class User(db.Model):
+    """Пользователь приложения."""
 
+    __tablename__ = 'users'
 
-def find_user(login=None, email=None):
-    """Находит пользователя по логину или email."""
-    users = load_users()
-    for user in users:
-        if (login and user.get('login') == login) or \
-           (email and user.get('email') == email):
-            return user
-    return None
+    id = db.Column(db.Integer, primary_key=True)
+    login = db.Column(db.String(80), unique=True, nullable=False)
+    email = db.Column(db.String(255), unique=True, nullable=False)
+    password = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
 
 def is_admin():
     """Проверяет, что вошедший пользователь — существующий администратор."""
-    return session.get('user') == 'admin' and find_user(login='admin') is not None
+    return session.get('user') == 'admin' and User.query.filter_by(login='admin').first() is not None
 
 
 def check_ownership(owner_login):
@@ -106,24 +97,22 @@ def register():
         return redirect(url_for('auth'))
 
     # Проверка на дубликаты
-    existing = find_user(login=login, email=email)
-    if existing:
-        if existing.get('login') == login:
+    existing_login = User.query.filter_by(login=login).first()
+    existing_email = User.query.filter_by(email=email).first()
+    if existing_login or existing_email:
+        if existing_login:
             flash('Этот логин уже занят!', 'error')
-        if existing.get('email') == email:
+        if existing_email:
             flash('Этот email уже используется!', 'error')
         return redirect(url_for('auth'))
 
-    # Создание пользователя
-    users = load_users()
-    user = {
-        'login': login,
-        'email': email,
-        'password': password,  # TODO: В продакшене хешировать пароли!
-        'created_at': datetime.now().strftime('%d.%m.%Y %H:%M')
-    }
-    users.append(user)
-    save_users(users)
+    user = User(
+        login=login,
+        email=email,
+        password=generate_password_hash(password, method='pbkdf2:sha256'),
+    )
+    db.session.add(user)
+    db.session.commit()
 
     flash('Вы успешно зарегистрированы! Теперь войдите в систему.', 'success')
     return redirect(url_for('auth'))
@@ -139,12 +128,12 @@ def login():
         flash('Заполните все поля!', 'error')
         return redirect(url_for('auth'))
 
-    user = find_user(login=login)
-    if user and user.get('password') == password:
-        session['user'] = user['login']
-        session['email'] = user['email']
-        flash(f'Добро пожаловать, {user["login"]}!', 'success')
-        if user['login'] == 'admin':
+    user = User.query.filter_by(login=login).first()
+    if user and check_password_hash(user.password, password):
+        session['user'] = user.login
+        session['email'] = user.email
+        flash(f'Добро пожаловать, {user.login}!', 'success')
+        if user.login == 'admin':
             return redirect(url_for('admin'))
         return redirect(url_for('profile'))
     else:
@@ -172,7 +161,7 @@ def admin():
         abort(404)
 
     csrf_token = session.setdefault('admin_csrf_token', secrets.token_urlsafe(32))
-    return render_template('admin.html', users=load_users(), csrf_token=csrf_token)
+    return render_template('admin.html', users=User.query.all(), csrf_token=csrf_token)
 
 
 @app.route('/admin/delete', methods=['POST'])
@@ -196,13 +185,13 @@ def delete_user():
         flash('Нельзя удалить учетную запись администратора.', 'error')
         return redirect(url_for('admin'))
 
-    users = load_users()
-    remaining_users = [user for user in users if user.get('login') != login_to_delete]
-    if len(remaining_users) == len(users):
+    user = User.query.filter_by(login=login_to_delete).first()
+    if user is None:
         flash('Пользователь не найден.', 'error')
         return redirect(url_for('admin'))
 
-    save_users(remaining_users)
+    db.session.delete(user)
+    db.session.commit()
     flash(f'Пользователь {login_to_delete} удалён.', 'success')
     return redirect(url_for('admin'))
 
@@ -215,11 +204,24 @@ def logout():
     return redirect(url_for('index'))
 
 
-if __name__ == '__main__':
-    # Создаём users.json, если его нет
-    if not os.path.exists(USERS_FILE):
-        save_users([])
+with app.app_context():
+    db.create_all()
 
+    admin_email = os.getenv('ADMIN_EMAIL')
+    admin_password = os.getenv('ADMIN_PASSWORD')
+    if bool(admin_email) != bool(admin_password):
+        raise RuntimeError('Set both ADMIN_EMAIL and ADMIN_PASSWORD to create the initial admin account.')
+    if admin_password and len(admin_password) < 12:
+        raise RuntimeError('ADMIN_PASSWORD must be at least 12 characters long.')
+    if admin_email and admin_password and User.query.filter_by(login='admin').first() is None:
+        db.session.add(User(
+            login='admin',
+            email=admin_email,
+            password=generate_password_hash(admin_password, method='pbkdf2:sha256'),
+        ))
+        db.session.commit()
+
+if __name__ == '__main__':
     print("\n" + "=" * 60)
     print("  PAW-Link запущен!")
     print("  Откройте: http://127.0.0.1:5000")
