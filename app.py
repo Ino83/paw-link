@@ -16,7 +16,7 @@ import json
 import os
 import secrets
 from datetime import datetime
-from flask import Flask, render_template, redirect, url_for, flash, session, request
+from flask import Flask, abort, render_template, redirect, url_for, flash, session, request
 
 app = Flask(__name__)
 app.secret_key = 'pawlink-secret-key-change-in-production'
@@ -58,6 +58,12 @@ def find_user(login=None, email=None):
 def is_admin():
     """Проверяет, что вошедший пользователь — существующий администратор."""
     return session.get('user') == 'admin' and find_user(login='admin') is not None
+
+
+def check_ownership(owner_login):
+    """Скрывает ресурс от пользователей, которые не являются его владельцем или администратором."""
+    if session.get('user') != owner_login and not is_admin():
+        abort(404)
 
 
 # ==================== МАРШРУТЫ ====================
@@ -149,11 +155,12 @@ def login():
 @app.route('/profile')
 def profile():
     """Личный кабинет (только для авторизованных)."""
-    if 'user' not in session:
+    if not session.get('user'):
         flash('Пожалуйста, войдите в систему!', 'warning')
         return redirect(url_for('auth'))
 
     user_login = session['user']
+    check_ownership(user_login)
     user_email = session.get('email', '')
     return render_template('profile.html', login=user_login, email=user_email)
 
@@ -162,8 +169,7 @@ def profile():
 def admin():
     """Панель администратора со списком зарегистрированных пользователей."""
     if not is_admin():
-        flash('Доступ к панели администратора запрещён.', 'error')
-        return redirect(url_for('auth'))
+        abort(404)
 
     csrf_token = session.setdefault('admin_csrf_token', secrets.token_urlsafe(32))
     return render_template('admin.html', users=load_users(), csrf_token=csrf_token)
@@ -173,8 +179,7 @@ def admin():
 def delete_user():
     """Удаляет пользователя по запросу администратора."""
     if not is_admin():
-        flash('Доступ к панели администратора запрещён.', 'error')
-        return redirect(url_for('auth'))
+        abort(404)
 
     submitted_token = request.form.get('csrf_token', '')
     session_token = session.get('admin_csrf_token', '')
@@ -221,4 +226,4 @@ if __name__ == '__main__':
     print("  Для остановки нажмите Ctrl+C")
     print("=" * 60 + "\n")
 
-    app.run(debug=False, host='127.0.0.1', port=5000)
+    app.run(debug=True, host='127.0.0.1', port=5000)
